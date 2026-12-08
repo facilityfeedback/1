@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4efe8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14110f" media="(prefers-color-scheme: dark)">
+  <title>Executive · Report It</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f4efe8;
+      --card: #fffdfb;
+      --label: #241c18;
+      --secondary: rgba(58, 42, 36, 0.62);
+      --tertiary: rgba(58, 42, 36, 0.34);
+      --separator: rgba(58, 42, 36, 0.14);
+      --accent: #8d3948;
+      --ink: #8d3948;
+      --on-accent: #ffffff;
+      --tint: rgba(141, 57, 72, 0.12);
+      --green: #2f8f4e;
+      --green-bg: rgba(47, 143, 78, 0.14);
+      --orange: #c47a12;
+      --orange-bg: rgba(196, 122, 18, 0.16);
+      --purple: #8a4e86;
+      --purple-bg: rgba(138, 78, 134, 0.14);
+      --red: #d63c32;
+      --red-bg: rgba(214, 60, 50, 0.12);
+      --fill: rgba(88, 62, 48, 0.1);
+      --page: 20px;
+      --radius: 18px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14110f;
+        --card: #231e1b;
+        --label: #f6f0ea;
+        --secondary: rgba(246, 240, 234, 0.62);
+        --tertiary: rgba(246, 240, 234, 0.34);
+        --separator: rgba(246, 240, 234, 0.14);
+        --accent: #a84558;
+        --ink: #f0b4c0;
+        --on-accent: #ffffff;
+        --tint: rgba(240, 180, 192, 0.16);
+        --green: #3dba6c;
+        --green-bg: rgba(61, 186, 108, 0.18);
+        --orange: #e0a04a;
+        --orange-bg: rgba(224, 160, 74, 0.18);
+        --purple: #d7a0d4;
+        --purple-bg: rgba(215, 160, 212, 0.18);
+        --red: #ff6b63;
+        --red-bg: rgba(255, 107, 99, 0.18);
+        --fill: rgba(246, 240, 234, 0.08);
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: 17px;
+      line-height: 1.35;
+      color: var(--label);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; color: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    .hidden { display: none !important; }
+    .app, .board { display: none; }
+    body.is-authed .app { display: block; }
+    body.is-authed .gate { display: none; }
+    body.is-authed:not(.is-loading) .board { display: block; }
+    body.is-loading .loader { display: grid; }
+    .gate {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: max(24px, env(safe-area-inset-top)) 20px 32px;
+    }
+    .gate-card { width: min(440px, 100%); }
+    .gate-card h1 { margin: 0; font-size: 34px; letter-spacing: -0.022em; }
+    .group {
+      margin: 0;
+      background: var(--card);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .gate-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 16px;
+    }
+    .gate-field + .gate-field { box-shadow: inset 0 1px 0 var(--separator); }
+    .gate-field span { color: var(--secondary); font-size: 13px; }
+    .gate-field input {
+      width: 100%;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      font-size: 17px;
+      outline: none;
+    }
+    .gate-error {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--red-bg);
+      color: var(--red);
+      font-size: 15px;
+    }
+    .gate-submit {
+      display: block;
+      width: 100%;
+      height: 52px;
+      margin-top: 16px;
+      border: 0;
+      border-radius: 16px;
+      background: var(--accent);
+      color: var(--on-accent);
+      font-size: 17px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .gate-submit:disabled { opacity: 0.45; }
+    .eyebrow {
+      margin: 0 0 2px;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .lede {
+      margin: 6px 0 0;
+      color: var(--secondary);
+      font-size: 17px;
+    }
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: max(12px, env(safe-area-inset-top)) 0 calc(40px + env(safe-area-inset-bottom));
+    }
+    .mast {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px var(--page) 8px;
+    }
+    .mast h1 {
+      margin: 0;
+      font-size: 34px;
+      line-height: 1.1;
+      font-weight: 700;
+      letter-spacing: -0.022em;
+    }
+    .mast-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .pill-btn {
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-size: 17px;
+      cursor: pointer;
+      padding: 0;
+    }
+    #refresh.pill-btn { font-weight: 600; }
+    .pill-btn[hidden] { display: none !important; }
+    .pill-btn:disabled { opacity: 0.4; }
+
+    .loader {
+      display: none;
+      place-items: center;
+      min-height: 58vh;
+      padding: 40px var(--page);
+      text-align: center;
+    }
+    .loader-mark {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: var(--card);
+      box-shadow: inset 0 0 0 1px var(--separator);
+      display: grid;
+      place-items: center;
+      margin: 0 auto 18px;
+    }
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2.5px solid var(--tint);
+      border-top-color: var(--accent);
+      animation: spin 0.75s linear infinite;
+    }
+    .loader h2 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+    .loader p {
+      margin: 8px 0 0;
+      color: var(--secondary);
+      font-size: 15px;
+    }
+    .pulse {
+      margin: 28px auto 0;
+      width: min(420px, 100%);
+      display: grid;
+      gap: 10px;
+    }
+    .bone {
+      height: 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--fill), rgba(141, 57, 72, 0.08), var(--fill));
+      background-size: 200% 100%;
+      animation: shimmer 1.2s ease-in-out infinite;
+    }
+    .bone.wide { height: 54px; border-radius: 16px; }
+    .bone.mid { width: 72%; }
+    .bone.short { width: 48%; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes shimmer {
+      0% { background-position: 100% 0; }
+      100% { background-position: -100% 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .spinner, .bone { animation: none; }
+    }
+
+    .hero {
+      margin: 8px var(--page) 18px;
+      padding: 28px 24px 24px;
+      background: var(--card);
+      border-radius: 24px;
+    }
+    .hero-kicker {
+      margin: 0;
+      color: var(--secondary);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .hero-total {
+      margin: 6px 0 0;
+      font-size: clamp(52px, 10vw, 72px);
+      line-height: 0.95;
+      font-weight: 750;
+      letter-spacing: -0.045em;
+      font-variant-numeric: tabular-nums;
+    }
+    .hero-sub {
+      margin: 10px 0 0;
+      color: var(--secondary);
+      font-size: 17px;
+    }
+    .mix {
+      display: flex;
+      height: 10px;
+      margin-top: 22px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--fill);
+    }
+    .mix i { display: block; height: 100%; }
+    .mix .new { background: var(--accent); }
+    .mix .review { background: var(--orange); }
+    .mix .closed { background: var(--green); }
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .legend-item {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--fill);
+    }
+    .legend-item .label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--secondary);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .legend-item.new { color: var(--ink); }
+    .legend-item.review { color: var(--orange); }
+    .legend-item.closed { color: var(--green); }
+    .legend-item .value {
+      margin-top: 4px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--label);
+    }
+    .legend-item .pct {
+      color: var(--secondary);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .section {
+      margin: 0 var(--page) 22px;
+    }
+    .section h2 {
+      margin: 0 0 10px;
+      padding-left: 2px;
+      color: var(--secondary);
+      font-size: 13px;
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: -0.008em;
+    }
+    .cats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (min-width: 720px) {
+      .cats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .cat {
+      padding: 16px;
+      background: var(--card);
+      border-radius: 16px;
+    }
+    .cat-name { color: var(--secondary); font-size: 13px; font-weight: 600; }
+    .cat-count {
+      margin-top: 6px;
+      font-size: 32px;
+      font-weight: 750;
+      letter-spacing: -0.035em;
+      font-variant-numeric: tabular-nums;
+    }
+    .cat[data-cat="Safety"] .cat-count { color: var(--red); }
+    .cat[data-cat="Quality"] .cat-count { color: var(--ink); }
+    .cat[data-cat="Housekeeping"] .cat-count { color: var(--purple); }
+    .cat[data-cat="Environmental"] .cat-count { color: var(--green); }
+
+    .projects {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 8px;
+      background: var(--card);
+      border-radius: 16px;
+    }
+    @media (max-width: 640px) {
+      .projects { grid-template-columns: 1fr; }
+    }
+    .project {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 4px 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+    .project-name {
+      grid-column: 1;
+      font-size: 14px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .project-total {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: center;
+      min-width: 2.2ch;
+      text-align: right;
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .project-track {
+      grid-column: 1;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--fill);
+      overflow: hidden;
+    }
+    .project-bar {
+      display: flex;
+      height: 100%;
+      border-radius: 999px;
+      overflow: hidden;
+      min-width: 4px;
+    }
+    .project-bar i { display: block; height: 100%; }
+    .project-bar .new { background: var(--accent); }
+    .project-bar .review { background: var(--orange); }
+    .project-bar .closed { background: var(--green); }
+    .empty {
+      padding: 36px 20px;
+      background: var(--card);
+      border-radius: 16px;
+      text-align: center;
+      color: var(--secondary);
+    }
+    .empty strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--label);
+      font-size: 20px;
+    }
+    .sync {
+      margin: 0 var(--page) 10px;
+      color: var(--secondary);
+      font-size: 13px;
+    }
+    .sync:empty { display: none; }
+    .board.is-ready .hero,
+    .board.is-ready .section {
+      animation: rise 0.45s ease both;
+    }
+    .board.is-ready .section:nth-of-type(1) { animation-delay: 0.05s; }
+    .board.is-ready .section:nth-of-type(2) { animation-delay: 0.1s; }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="gate" id="gate">
+    <div class="gate-card">
+      <p class="eyebrow">Report It</p>
+      <h1 id="gate-title">Executive</h1>
+      <p class="lede" id="gate-copy">Sign in with an executive account.</p>
+      <form id="login-form">
+        <div class="group">
+          <label class="gate-field">
+            <span>Email</span>
+            <input id="login-email" type="email" autocomplete="username" required>
+          </label>
+          <label class="gate-field">
+            <span>Password</span>
+            <input id="login-password" type="password" autocomplete="current-password" required>
+          </label>
+        </div>
+        <p id="gate-error" class="gate-error" hidden></p>
+        <button class="gate-submit" id="login-submit" type="submit">Sign in</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="app">
+    <header class="mast">
+      <div>
+        <p class="eyebrow">Report It</p>
+        <h1>Executive</h1>
+        <p class="lede" id="today">Across all projects</p>
+      </div>
+      <div class="mast-actions">
+        <button class="pill-btn" type="button" id="refresh">Refresh</button>
+        <button class="pill-btn" type="button" id="sign-out" hidden>Sign out</button>
+      </div>
+    </header>
+
+    <div class="loader" id="loader" aria-live="polite">
+      <div>
+        <div class="loader-mark"><div class="spinner" aria-hidden="true"></div></div>
+        <h2>Gathering the board</h2>
+        <p>Pulling the latest observations…</p>
+        <div class="pulse" aria-hidden="true">
+          <div class="bone wide"></div>
+          <div class="bone mid"></div>
+          <div class="bone short"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="board" id="board">
+      <p id="sync" class="sync"></p>
+      <section class="hero" id="hero"></section>
+      <section class="section">
+        <h2>By category</h2>
+        <div class="cats" id="cats"></div>
+      </section>
+      <section class="section">
+        <h2>By project</h2>
+        <div class="projects" id="projects"></div>
+      </section>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>
+    const SUPABASE_URL = "https://hhxbcnistdyrwrjuxkzf.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_fXFDEnf0m642GEyvAcH5bQ_CTOKljc5";
+    const PROJECTS = ["AMAALA HOSPITAL", "AMAALA Staff VILLAGE", "Daraah Resort", "Four Seasons", "Jayasom", "Corallium", "Equinox Resort", "Nammos Resort", "Yacht Club", "Six Senses", "Rosewood", "Ritz Carlton", "TB Primary Infrastructure", "Marina Wide Site"];
+    const CATEGORIES = ["Safety", "Quality", "Housekeeping", "Environmental"];
+    let tickets = [];
+    let syncNote = "";
+    let authClient = null;
+    let sessionUser = null;
+    const $ = (id) => document.getElementById(id);
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+    function mailKey(value) {
+      return String(value || "").trim().toLowerCase();
+    }
+    function statusOf(ticket) {
+      return ticket.status || "New";
+    }
+    function normalize(row) {
+      return {
+        reference: row.reference || "",
+        createdAt: row.createdAt || row.created_at || "",
+        projectName: row.projectName || row.project_name || "",
+        category: row.category || "Other",
+        status: row.status || ""
+      };
+    }
+    async function loadStatusMap() {
+      const db = client();
+      if (!db) return {};
+      const result = await db.from("ticket_status").select("reference,status");
+      if (result.error) {
+        const error = new Error(result.error.message || "ticket_status unread");
+        error.code = result.error.code;
+        throw error;
+      }
+      const map = {};
+      (result.data || []).forEach((row) => {
+        if (!row || !row.reference) return;
+        map[row.reference] = row.status || "";
+      });
+      return map;
+    }
+    function applyStatusMap(list, map) {
+      return (list || []).map((ticket) => {
+        const next = Object.assign({}, ticket);
+        if (map[ticket.reference]) next.status = map[ticket.reference];
+        else if (!next.status) next.status = "New";
+        return next;
+      });
+    }
+    function pct(part, whole) {
+      if (!whole) return "0%";
+      return Math.round((part / whole) * 100) + "%";
+    }
+    function client() {
+      if (!window.supabase || !supabase.createClient) return null;
+      if (!authClient) authClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      return authClient;
+    }
+    function setGateError(message) {
+      const box = $("gate-error");
+      box.hidden = !message;
+      box.textContent = message || "";
+    }
+    function showLogin() {
+      $("login-form").hidden = false;
+      $("gate-title").textContent = "Executive";
+      $("gate-copy").textContent = "Sign in with an executive account.";
+    }
+    function setLoading(on) {
+      document.body.classList.toggle("is-loading", on);
+      $("refresh").disabled = on;
+      $("board").classList.toggle("is-ready", !on);
+    }
+    function listed(rows) {
+      const mine = mailKey(sessionUser && sessionUser.email);
+      if (!mine) return false;
+      return (rows || []).some((row) => Object.keys(row || {}).some((key) => mailKey(row[key]) === mine));
+    }
+    async function enter() {
+      const db = client();
+      if (!sessionUser) {
+        const session = await db.auth.getSession();
+        sessionUser = session.data.session && session.data.session.user;
+      }
+      if (!sessionUser) { showLogin(); return; }
+      const [result, allowed] = await Promise.all([
+        db.from("exec_access").select("*"),
+        db.rpc("is_exec")
+      ]);
+      if ((!result.error && listed(result.data)) || allowed.data === true) {
+        document.body.classList.add("is-authed");
+        $("sign-out").hidden = false;
+        load();
+        return;
+      }
+      const signedInAs = mailKey(sessionUser.email);
+      await db.auth.signOut();
+      sessionUser = null;
+      setGateError(signedInAs + " is not allowed to open the executive dashboard.");
+      showLogin();
+    }
+    async function boot() {
+      const db = client();
+      if (!db) { setGateError("Couldn't reach the sign-in service."); return; }
+      db.auth.onAuthStateChange((event) => {
+        if (event !== "SIGNED_OUT") return;
+        sessionUser = null;
+        document.body.classList.remove("is-authed", "is-loading");
+        $("sign-out").hidden = true;
+        showLogin();
+      });
+      const session = await db.auth.getSession();
+      sessionUser = session.data.session && session.data.session.user;
+      if (sessionUser) await enter();
+      else showLogin();
+    }
+    async function loadRemote() {
+      const db = client();
+      if (!db) return [];
+      const tables = ["observations", "observation", "tickets"];
+      const fields = [
+        "reference,created_at,project_name,category,status",
+        "reference,createdAt,projectName,category,status",
+        "reference,created_at,project_name,category",
+        "*"
+      ];
+      let denied = false;
+      let lastMessage = "";
+      for (const table of tables) {
+        for (const select of fields) {
+          const result = await db.from(table).select(select).limit(500);
+          if (!result.error && Array.isArray(result.data)) return result.data.map(normalize);
+          const message = result.error && result.error.message ? result.error.message : "";
+          if (message) lastMessage = message;
+          if (result.error && (result.error.code === "42501" || /permission denied|row-level security/i.test(message))) {
+            denied = true;
+            break;
+          }
+          if (result.error && !/column|does not exist|Could not find/i.test(message)) break;
+        }
+      }
+      const error = new Error(denied ? "denied" : "unread");
+      error.detail = lastMessage;
+      throw error;
+    }
+    async function load() {
+      setLoading(true);
+      syncNote = "";
+      try {
+        const rows = await loadRemote();
+        let statusMap = {};
+        try {
+          statusMap = await loadStatusMap();
+        } catch (statusError) {
+          const message = statusError && statusError.message ? statusError.message : "";
+          syncNote = /permission|row-level|42501/i.test(message)
+            ? "Observations loaded, but shared ticket status is blocked for this account."
+            : "Observations loaded, but shared ticket status could not be read" + (message ? " · " + message : ".");
+        }
+        tickets = applyStatusMap(rows, statusMap);
+      } catch (error) {
+        tickets = [];
+        if (error && error.message === "denied") {
+          syncNote = "Signed in, but this account cannot read observations yet.";
+        } else {
+          syncNote = "Couldn't load observations" + (error && error.detail ? " · " + error.detail : ".");
+        }
+      }
+      paint();
+      setLoading(false);
+    }
+    function counts() {
+      const next = { total: tickets.length, New: 0, "In Review": 0, Closed: 0 };
+      tickets.forEach((ticket) => {
+        const status = statusOf(ticket);
+        next[status] = (next[status] || 0) + 1;
+      });
+      return next;
+    }
+    function paint() {
+      $("today").textContent = new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+      $("sync").textContent = syncNote;
+      paintHero();
+      paintCats();
+      paintProjects();
+    }
+    function paintHero() {
+      const box = $("hero");
+      box.innerHTML = "";
+      const c = counts();
+      box.appendChild(el("p", "hero-kicker", "Open picture"));
+      box.appendChild(el("p", "hero-total", String(c.total)));
+      box.appendChild(el("p", "hero-sub", c.total
+        ? pct(c.Closed, c.total) + " closed · " + pct(c.New, c.total) + " still new"
+        : "No observations filed yet"));
+      const mix = el("div", "mix");
+      [["new", c.New], ["review", c["In Review"]], ["closed", c.Closed]].forEach(([kind, count]) => {
+        if (!count) return;
+        const seg = document.createElement("i");
+        seg.className = kind;
+        seg.style.flex = count + " 0 0";
+        mix.appendChild(seg);
+      });
+      box.appendChild(mix);
+      const legend = el("div", "legend");
+      [
+        ["new", "New", c.New],
+        ["review", "In Review", c["In Review"]],
+        ["closed", "Closed", c.Closed]
+      ].forEach(([kind, label, value]) => {
+        const item = el("div", "legend-item " + kind);
+        const head = el("div", "label");
+        head.appendChild(el("span", "dot"));
+        head.appendChild(document.createTextNode(label));
+        item.appendChild(head);
+        item.appendChild(el("div", "value", String(value)));
+        item.appendChild(el("div", "pct", pct(value, c.total)));
+        legend.appendChild(item);
+      });
+      box.appendChild(legend);
+    }
+    function paintCats() {
+      const box = $("cats");
+      box.innerHTML = "";
+      CATEGORIES.forEach((name) => {
+        const count = tickets.filter((ticket) => ticket.category === name).length;
+        const card = el("div", "cat");
+        card.dataset.cat = name;
+        card.appendChild(el("div", "cat-name", name));
+        card.appendChild(el("div", "cat-count", String(count)));
+        box.appendChild(card);
+      });
+    }
+    function paintProjects() {
+      const box = $("projects");
+      box.innerHTML = "";
+      const map = new Map();
+      tickets.forEach((ticket) => {
+        const name = ticket.projectName || "Unknown";
+        const row = map.get(name) || { total: 0, New: 0, "In Review": 0, Closed: 0 };
+        row.total += 1;
+        row[statusOf(ticket)] = (row[statusOf(ticket)] || 0) + 1;
+        map.set(name, row);
+      });
+      const names = PROJECTS.filter((name) => map.has(name));
+      map.forEach((_, name) => { if (!names.includes(name)) names.push(name); });
+      const ranked = names
+        .map((name) => Object.assign({ name }, map.get(name)))
+        .filter((item) => item.total > 0)
+        .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+      if (!ranked.length) {
+        const empty = el("div", "empty");
+        empty.appendChild(el("strong", "", syncNote ? "Can't load the board" : "Nothing filed yet"));
+        empty.appendChild(document.createTextNode(syncNote || "Projects will appear here as observations come in."));
+        box.appendChild(empty);
+        return;
+      }
+      const max = ranked[0].total || 1;
+      ranked.forEach((item) => {
+        const row = el("div", "project");
+        row.appendChild(el("div", "project-name", item.name));
+        row.appendChild(el("div", "project-total", String(item.total)));
+        const track = el("div", "project-track");
+        const bar = el("div", "project-bar");
+        bar.style.width = Math.max(6, Math.round((item.total / max) * 100)) + "%";
+        [["new", item.New || 0], ["review", item["In Review"] || 0], ["closed", item.Closed || 0]].forEach(([kind, count]) => {
+          if (!count) return;
+          const seg = document.createElement("i");
+          seg.className = kind;
+          seg.style.flex = count + " 0 0";
+          bar.appendChild(seg);
+        });
+        track.appendChild(bar);
+        row.appendChild(track);
+        box.appendChild(row);
+      });
+    }
+    $("refresh").addEventListener("click", load);
+    $("login-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const db = client();
+      const email = $("login-email").value.trim();
+      const password = $("login-password").value;
+      setGateError("");
+      $("login-submit").disabled = true;
+      try {
+        const result = await db.auth.signInWithPassword({ email: email, password: password });
+        if (result.error) throw result.error;
+        sessionUser = result.data.user;
+        await enter();
+      } catch (error) {
+        setGateError(error && error.message ? error.message : "Couldn't sign in.");
+      } finally {
+        $("login-submit").disabled = false;
+      }
+    });
+    $("sign-out").addEventListener("click", () => client().auth.signOut());
+    boot();
+  </script>
+</body>
+</html>
